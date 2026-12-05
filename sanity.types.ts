@@ -507,7 +507,7 @@ export type GetCoursesQueryResult = Array<{
 
 // Source: src/sanity/lib/courses/getCoursesBySlug.ts
 // Variable: getCourseBySlugQuery
-// Query: *[_type == "course" && slug.current == $slug][0] {      ...,      "category": category->{...},      "instructor": instructor->{...},      "modules": modules[]-> {        ...,        "lessons": lessons[]-> {...}      }    }
+// Query: *[_type == "course" && slug.current == $slug][0] {      ...,      "category": category->{name},      "instructor": instructor->{name, bio, photo},      "modules": modules[]-> {        _id, title,        "lessons": lessons[]->{_id, title}      }    }
 export type GetCourseBySlugQueryResult = {
   _id: string;
   _type: "course";
@@ -530,64 +530,20 @@ export type GetCourseBySlugQueryResult = {
     _type: "image";
   };
   category: {
-    _id: string;
-    _type: "category";
-    _createdAt: string;
-    _updatedAt: string;
-    _rev: string;
-    name?: string;
-    slug?: Slug;
-    description?: string;
-    icon?: string;
-    color?: string;
+    name: string | null;
   } | null;
   modules: Array<{
     _id: string;
-    _type: "module";
-    _createdAt: string;
-    _updatedAt: string;
-    _rev: string;
-    title?: string;
+    title: string | null;
     lessons: Array<{
       _id: string;
-      _type: "lesson";
-      _createdAt: string;
-      _updatedAt: string;
-      _rev: string;
-      title?: string;
-      slug?: Slug;
-      description?: string;
-      videoUrl?: string;
-      loomUrl?: string;
-      content?: Array<{
-        children?: Array<{
-          marks?: Array<string>;
-          text?: string;
-          _type: "span";
-          _key: string;
-        }>;
-        style?: "blockquote" | "h1" | "h2" | "h3" | "h4" | "h5" | "h6" | "normal";
-        listItem?: "bullet" | "number";
-        markDefs?: Array<{
-          href?: string;
-          _type: "link";
-          _key: string;
-        }>;
-        level?: number;
-        _type: "block";
-        _key: string;
-      }>;
+      title: string | null;
     }> | null;
   }> | null;
   instructor: {
-    _id: string;
-    _type: "instructor";
-    _createdAt: string;
-    _updatedAt: string;
-    _rev: string;
-    name?: string;
-    bio?: string;
-    photo?: {
+    name: string | null;
+    bio: string | null;
+    photo: {
       asset?: {
         _ref: string;
         _type: "reference";
@@ -597,7 +553,7 @@ export type GetCourseBySlugQueryResult = {
       hotspot?: SanityImageHotspot;
       crop?: SanityImageCrop;
       _type: "image";
-    };
+    } | null;
   } | null;
 } | null;
 
@@ -1157,7 +1113,7 @@ declare module "@sanity/client" {
   interface SanityQueries {
     "*[_type == \"course\" && _id == $id][0] {\n      ...,  // Spread all course fields\n      \"category\": category->{...},  // Expand the category reference, including all its fields\n      \"instructor\": instructor->{...},  // Expand the instructor reference, including all its fields\n      \"modules\": modules[]-> {  // Expand the array of module references\n        ...,  // Include all module fields\n        \"lessons\": lessons[]-> {...}  // For each module, expand its array of lesson references\n      }\n    }": GetCourseByIdQueryResult;
     "*[_type == \"course\"] {\n    ...,\n    \"slug\": slug.current,\n    \"category\": category->{...},\n    \"instructor\": instructor->{...}\n  }": GetCoursesQueryResult;
-    "*[_type == \"course\" && slug.current == $slug][0] {\n      ...,\n      \"category\": category->{...},\n      \"instructor\": instructor->{...},\n      \"modules\": modules[]-> {\n        ...,\n        \"lessons\": lessons[]-> {...}\n      }\n    }": GetCourseBySlugQueryResult;
+    "*[_type == \"course\" && slug.current == $slug][0] {\n      ...,\n      \"category\": category->{name},\n      \"instructor\": instructor->{name, bio, photo},\n      \"modules\": modules[]-> {\n        _id, title,\n        \"lessons\": lessons[]->{_id, title}\n      }\n    }": GetCourseBySlugQueryResult;
     "*[_type == \"course\" && (\n    title match $term + \"*\" ||\n    description match $term + \"*\" ||\n    category->name match $term + \"*\"\n  )] {\n    ...,\n    \"slug\": slug.current,\n    \"category\": category->{...},\n    \"instructor\": instructor->{...}\n  }": SearchQueryResult;
     "{\n    \"completedLessons\": *[_type == \"lessonCompletion\" && student._ref == $studentId && course._ref == $courseId] {\n      ...,\n      \"lesson\": lesson->{...},\n      \"module\": module->{...}\n    },\n    \"course\": *[_type == \"course\" && _id == $courseId][0] {\n      ...,\n      \"modules\": modules[]-> {\n        ...,\n        \"lessons\": lessons[]-> {...}\n      }\n    }\n  }": GetCompletionsQueryResult | ProgressQueryResult;
     "*[_type == \"lesson\" && _id == $id][0] {\n    ...,\n    \"module\": module->{\n      ...,\n      \"course\": course->{...}\n    }\n  }": GetLessonByIdQueryResult;

@@ -1,10 +1,11 @@
 import EnrollButton from '@/components/EnrollButton';
+import { formatCoursePrice, getCoursePriceInCents } from '@/lib/course-price';
 import getCourseBySlug from '@/sanity/lib/courses/getCoursesBySlug';
 import { urlFor } from '@/sanity/lib/image';
 import { isEnrolledInCourse } from '@/sanity/lib/student/isEnrolledInCourse';
 import { auth } from '@clerk/nextjs/server';
 import { ArrowLeft, BookOpen } from 'lucide-react';
-import Image from 'next/image';
+import { SanityImage } from '@/components/SanityImage';
 import Link from 'next/link';
 import React from 'react'
 
@@ -16,8 +17,7 @@ interface CoursePageProps {
 
 const CoursePage = async ({ params }: CoursePageProps) => {
     const { slug } = await params;
-    const course = await getCourseBySlug(slug);
-    const { userId } = await auth();
+    const [course, { userId }] = await Promise.all([getCourseBySlug(slug), auth()]);
     const isEnrolled = userId && course?._id ? await isEnrolledInCourse(userId, course._id) : false;
 
     if (!course) {
@@ -27,25 +27,29 @@ const CoursePage = async ({ params }: CoursePageProps) => {
             </div>
         );
     }
+    const priceInCents = getCoursePriceInCents(course.price);
+
     return (
         <div className="min-h-screen bg-background">
             {/* Hero Section */}
             <div className="relative h-[60vh] w-full">
                 {course.image && (
-                    <Image
+                    <SanityImage
                         src={urlFor(course.image).url() || ""}
                         alt={course.title || "Course Title"}
                         fill
                         className="object-cover"
-                        priority
+                        sizes="100vw"
+                        loading="eager"
+                        fetchPriority="high"
                     />
                 )}
-                <div className="absolute inset-0 bg-gradient-to-t from-black to-black/60" />
+                <div className="absolute inset-0 bg-gradient-to-t from-background to-background/85 backdrop-grayscale" />
                 <div className="absolute inset-0 container mx-auto px-4 flex flex-col justify-end pb-12">
                     <Link
                         href="/"
                         prefetch={false}
-                        className="text-white mb-8 flex items-center hover:text-primary transition-colors w-fit"
+                        className="mb-8 flex w-fit items-center text-foreground hover:underline"
                     >
                         <ArrowLeft className="mr-2 h-5 w-5" />
                         Back to Courses
@@ -53,22 +57,35 @@ const CoursePage = async ({ params }: CoursePageProps) => {
                     <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
                         <div>
                             <div className="flex items-center gap-2 mb-4">
-                                <span className="px-3 py-1 bg-white/10 text-white rounded-full text-sm font-medium backdrop-blur-sm">
+                                <span className="rounded-full border border-border bg-background/90 px-3 py-1 text-sm font-medium text-foreground backdrop-blur-sm">
                                     {course.category?.name || "Uncategorized"}
                                 </span>
                             </div>
-                            <h1 className="text-4xl md:text-5xl font-bold text-white mb-4">
+                            <h1 className="text-4xl md:text-5xl font-bold text-foreground mb-4">
                                 {course.title}
                             </h1>
-                            <p className="text-lg text-white/90 max-w-2xl">
+                            <p className="text-lg text-foreground max-w-2xl">
                                 {course.description}
                             </p>
                         </div>
-                        <div className="bg-white/10 backdrop-blur-sm rounded-lg p-6 md:min-w-[300px]">
-                            <div className="text-3xl font-bold text-white mb-4">
-                                {course.price === 0 ? "Free" : `$${course.price}`}
-                            </div>
-                            <EnrollButton courseId={course._id} isEnrolled={isEnrolled} />
+                        <div className="rounded-lg border border-border bg-background/90 p-6 backdrop-blur-sm md:min-w-[300px]">
+                            {priceInCents !== null && (
+                                <div className="text-3xl font-bold text-foreground mb-4">
+                                    {formatCoursePrice(priceInCents)}
+                                </div>
+                            )}
+                            {priceInCents === null && !isEnrolled ? (
+                                <p className="font-medium text-foreground">Enrollment unavailable</p>
+                            ) : userId ? (
+                                <EnrollButton courseId={course._id} isEnrolled={isEnrolled} />
+                            ) : (
+                                <a
+                                    href="/account/login"
+                                    className="flex h-12 w-full items-center justify-center rounded-lg bg-primary px-6 font-medium text-primary-foreground hover:bg-primary/90"
+                                >
+                                    Sign in to Enroll
+                                </a>
+                            )}
                         </div>
                     </div>
                 </div>
@@ -127,10 +144,11 @@ const CoursePage = async ({ params }: CoursePageProps) => {
                                     <div className="flex items-center gap-3 mb-4">
                                         {course.instructor.photo && (
                                             <div className="relative h-12 w-12">
-                                                <Image
+                                                <SanityImage
                                                     src={urlFor(course.instructor.photo).url() || ""}
                                                     alt={course.instructor.name || "Course Instructor"}
                                                     fill
+                                                    sizes="48px"
                                                     className="rounded-full object-cover"
                                                 />
                                             </div>

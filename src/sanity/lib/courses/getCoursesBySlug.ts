@@ -5,11 +5,11 @@ async function getCourseBySlug(slug: string) {
   const getCourseBySlugQuery =
     defineQuery(`*[_type == "course" && slug.current == $slug][0] {
       ...,
-      "category": category->{...},
-      "instructor": instructor->{...},
+      "category": category->{name},
+      "instructor": instructor->{name, bio, photo},
       "modules": modules[]-> {
-        ...,
-        "lessons": lessons[]-> {...}
+        _id, title,
+        "lessons": lessons[]->{_id, title}
       }
     }`);
 

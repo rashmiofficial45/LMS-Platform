@@ -4,7 +4,7 @@ import { useUser } from "@clerk/nextjs";
 import { CheckCircle } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useTransition } from "react";
+import { useState, useTransition } from "react";
 import createStripeCheckout from "../../action/createStripeCheckout";
 
 function EnrollButton({
@@ -17,41 +17,37 @@ function EnrollButton({
     const { user, isLoaded: isUserLoaded } = useUser();
     const router = useRouter();
     const [isPending, startTransition] = useTransition();
+    const [enrollmentError, setEnrollmentError] = useState("");
 
-    const handleEnroll = async (courseId: string) => {
+    const handleEnroll = () => {
+        setEnrollmentError("");
         startTransition(async () => {
             try {
-                const userId = user?.id;
-                if (!userId) return;
-
-                const { url } = await createStripeCheckout(userId,courseId);
-                if (url) {
-                    router.push(url);
-                }
-            } catch (error) {
-                console.log("Error in handleEnroll:", error);
-                throw new Error("Failed to create checkout session");
+                const { url } = await createStripeCheckout(courseId);
+                if (!url) throw new Error("Missing enrollment URL");
+                router.push(url);
+            } catch {
+                setEnrollmentError("Enrollment failed. Please try again.");
             }
         });
     };
 
     // Show loading state while checking user is loading
-    if (!isUserLoaded || isPending) {
+    if (!isUserLoaded) {
         return (
-            <div className="w-full h-12 rounded-lg bg-gray-100 flex items-center justify-center">
-                <div className="w-5 h-5 border-2 border-gray-400 border-t-gray-600 rounded-full animate-spin" />
+            <div className="flex h-12 w-full items-center justify-center rounded-lg border border-border bg-background">
+                <div className="size-5 animate-spin rounded-full border-2 border-border border-t-foreground" />
             </div>
         );
     }
 
     // Show enrolled state with link to course
     if (isEnrolled) {
-        console.log("trying isEnrolled")
         return (
             <Link
                 prefetch={false}
                 href={`/dashboard/courses/${courseId}`}
-                className="w-full rounded-lg px-6 py-3 font-medium bg-gradient-to-r from-green-500 to-emerald-500 text-white hover:from-green-600 hover:to-emerald-600 transition-all duration-300 h-12 flex items-center justify-center gap-2 group"
+                className="group flex h-12 w-full items-center justify-center gap-2 rounded-lg bg-primary px-6 py-3 font-medium text-primary-foreground transition-colors hover:bg-primary/90"
             >
                 <span>Access Course</span>
                 <CheckCircle className="w-5 h-5 group-hover:scale-110 transition-transform" />
@@ -61,31 +57,25 @@ function EnrollButton({
 
     // Show enroll button only when we're sure user is not enrolled
     return (
-        <button
-            className={`w-full rounded-lg px-6 py-3 font-medium transition-all duration-300 ease-in-out relative h-12
-        ${isPending || !user?.id
-                    ? "bg-gray-100 text-gray-400 cursor-not-allowed hover:scale-100"
-                    : "bg-white text-black hover:scale-105 hover:shadow-lg hover:shadow-black/10"
+        <div>
+            <button
+                type="button"
+                className={`w-full rounded-lg px-6 py-3 font-medium transition-all duration-300 ease-in-out h-12
+                    ${isPending || !user?.id
+                        ? "cursor-not-allowed border border-border bg-background text-foreground"
+                        : "bg-primary text-primary-foreground hover:bg-primary/90"
                 }
-      `}
-            disabled={!user?.id || isPending}
-            onClick={() => handleEnroll(courseId)}
-        >
-            {!user?.id ? (
-                <span className={`${isPending ? "opacity-0" : "opacity-100"}`}>
-                    Sign in to Enroll
-                </span>
-            ) : (
-                <span className={`${isPending ? "opacity-0" : "opacity-100"}`}>
-                    Enroll Now
-                </span>
+                `}
+                disabled={!user?.id || isPending}
+                aria-busy={isPending}
+                onClick={handleEnroll}
+            >
+                {isPending ? "Enrolling…" : user?.id ? "Enroll Now" : "Sign in to Enroll"}
+            </button>
+            {enrollmentError && (
+                <p role="alert" className="mt-2 text-sm text-foreground">{enrollmentError}</p>
             )}
-            {isPending && (
-                <div className="absolute inset-0 flex items-center justify-center">
-                    <div className="w-5 h-5 border-2 border-gray-400 border-t-gray-600 rounded-full animate-spin" />
-                </div>
-            )}
-        </button>
+        </div>
     );
 }
 

@@ -1,30 +1,23 @@
-import groq from "groq";
-import { sanityFetch } from "../live";
+import { defineQuery } from "groq";
+import { publishedClient } from "../adminClient";
+import { getStudentByClerkId } from "./getStudentByClerkId";
+
+const enrollmentExistsQuery = defineQuery(`defined(
+  *[_type == "enrollment" && student._ref == $studentId && course._ref == $courseId][0]._id
+)`);
+
+export async function isStudentEnrolledInCourse(
+  studentId: string,
+  courseId: string
+) {
+  return publishedClient.fetch<boolean>(
+    enrollmentExistsQuery,
+    { studentId, courseId },
+    { cache: "no-store" }
+  );
+}
 
 export async function isEnrolledInCourse(clerkId: string, courseId: string) {
-    try {
-        // First get the student document using clerkId
-        const studentQuery = groq`*[_type == "student" && clerkId == $clerkId][0]._id`;
-        const studentId = await sanityFetch({
-            query: studentQuery,
-            params: { clerkId },
-        });
-
-        if (!studentId) {
-            console.log("No student found with clerkId:", clerkId);
-            return false;
-        }
-
-        // Then check for enrollment using the student's Sanity document ID
-        const enrollmentQuery = groq`*[_type == "enrollment" && student._ref == $studentId && course._ref == $courseId][0]`;
-        const enrollment = await sanityFetch({
-            query: enrollmentQuery,
-            params: { studentId: studentId.data, courseId },
-        });
-
-        return !!enrollment.data;
-    } catch (error) {
-        console.error("Error checking enrollment status:", error);
-        return false;
-    }
+  const student = await getStudentByClerkId(clerkId);
+  return student ? isStudentEnrolledInCourse(student._id, courseId) : false;
 }

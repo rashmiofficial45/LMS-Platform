@@ -1,97 +1,100 @@
 "use server";
 import baseUrl from "@/lib/baseUrl";
+import { getCoursePriceInCents } from "@/lib/course-price";
 import stripe from "@/lib/stripe";
-import getCourseById from "@/sanity/lib/courses/getCourseById";
+import { publishedClient } from "@/sanity/lib/adminClient";
 import { urlFor } from "@/sanity/lib/image";
 import { createEnrollment } from "@/sanity/lib/student/createEnrollment";
 import { createStudentIfNotExists } from "@/sanity/lib/student/createStudentIfNotExists";
-import { clerkClient } from "@clerk/nextjs/server";
+import { isStudentEnrolledInCourse } from "@/sanity/lib/student/isEnrolledInCourse";
+import { auth, clerkClient } from "@clerk/nextjs/server";
+import { defineQuery } from "groq";
+import { revalidatePath } from "next/cache";
+import type { Course } from "../sanity.types";
 
-export default async function createStripeCheckout(
-  userId: string,
-  courseId: string
-) {
-  //query the course details from sanity
-  try {
-    const course = await getCourseById(courseId);
+const checkoutCourseQuery = defineQuery(`*[_type == "course" && _id == $courseId][0] {
+  _id, title, description, image, slug, price
+}`);
 
-    const clerk = await clerkClient();
-    const clerkUser = await clerk.users.getUser(userId);
-    const { emailAddresses, firstName, lastName, imageUrl } = clerkUser;
+type CheckoutCourse = Pick<
+  Course,
+  "_id" | "title" | "description" | "image" | "slug" | "price"
+>;
 
-    const email = emailAddresses?.[0]?.emailAddress;
-    if (!email || !emailAddresses) {
-      throw new Error("User email not found in Clerk");
-    }
-
-    // Ensure course exists
-    if (!course) {
-      throw new Error("Course not found");
-    }
-
-    const user = await createStudentIfNotExists({
-      clerkId: userId,
-      email,
-      firstName: firstName || email,
-      lastName: lastName || "",
-      imageUrl,
-    });
-
-    if (!user) {
-      throw new Error("User creation failed");
-    }
-
-    if (course.price === undefined || course.price === null) {
-      throw new Error("Course price is not set");
-    }
-
-    const priceInCents = Math.round(course.price * 100);
-
-    if (priceInCents === 0) {
-      await createEnrollment({
-        studentId: userId,
-        courseId,
-        amount: 0,
-        paymentId: "free",
-      });
-      return { url: `/courses/${course.slug?.current}` };
-    }
-
-    const { title, description, image, slug } = course;
-    // console.log("Course data:", { title, description, image, slug, price });
-    if (!title || !description || !image || !slug) {
-      throw new Error("Incomplete course data");
-    }
-
-    const session = await stripe.checkout.sessions.create({
-      line_items: [
-        {
-          price_data: {
-            currency: "usd",
-            product_data: {
-              name: title,
-              description,
-              images: [urlFor(image).url() || ""],
-            },
-            unit_amount: priceInCents,
-          },
-          quantity: 1,
-        },
-      ],
-      mode: "payment",
-      success_url: `${baseUrl}/courses/${slug.current}`,
-      cancel_url: `${baseUrl}/courses/${slug.current}?canceled=true`,
-      metadata: { courseId: course._id, userId },
-    });
-    console.log(
-      "Attempting to create enrollment for user:",
-      userId,
-      "Course:",
-      courseId
-    );
-    return { url: session.url };
-  } catch (error) {
-    console.error("Error in createStripeCheckout:", error);
-    throw new Error("Failed to create checkout session");
+export default async function createStripeCheckout(courseId: string) {
+  const { userId } = await auth();
+  if (!userId) {
+    throw new Error("Sign in to enroll");
   }
+
+  const course = await publishedClient.fetch<CheckoutCourse | null>(
+    checkoutCourseQuery,
+    { courseId },
+    { cache: "no-store" }
+  );
+  const priceInCents = getCoursePriceInCents(course?.price);
+  if (!course?.slug?.current || priceInCents === null) {
+    throw new Error("Course is unavailable for enrollment");
+  }
+
+  const clerk = await clerkClient();
+  const { emailAddresses, firstName, lastName, imageUrl } =
+    await clerk.users.getUser(userId);
+  const email = emailAddresses[0]?.emailAddress;
+  if (!email) {
+    throw new Error("User email not found in Clerk");
+  }
+
+  const student = await createStudentIfNotExists({
+    clerkId: userId,
+    email,
+    firstName: firstName || email,
+    lastName: lastName || "",
+    imageUrl,
+  });
+
+  const courseUrl = `/courses/${course.slug.current}`;
+  const accessUrl = `/dashboard/courses/${course._id}`;
+  if (await isStudentEnrolledInCourse(student._id, course._id)) {
+    return { url: accessUrl };
+  }
+
+  if (priceInCents === 0) {
+    await createEnrollment({
+      studentId: student._id,
+      courseId: course._id,
+      amount: 0,
+      paymentId: "free",
+    });
+    revalidatePath(courseUrl);
+    revalidatePath("/my-courses");
+    return { url: accessUrl };
+  }
+
+  const { title, description, image } = course;
+  if (!title) {
+    throw new Error("Incomplete course data");
+  }
+
+  const session = await stripe.checkout.sessions.create({
+    line_items: [
+      {
+        price_data: {
+          currency: "usd",
+          product_data: {
+            name: title,
+            ...(description?.trim() && { description }),
+            ...(image?.asset?._ref && { images: [urlFor(image).url()] }),
+          },
+          unit_amount: priceInCents,
+        },
+        quantity: 1,
+      },
+    ],
+    mode: "payment",
+    success_url: `${baseUrl}${courseUrl}`,
+    cancel_url: `${baseUrl}${courseUrl}?canceled=true`,
+    metadata: { courseId: course._id, userId },
+  });
+  return { url: session.url };
 }

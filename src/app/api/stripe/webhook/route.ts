@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import Stripe from "stripe";
+import type Stripe from "stripe";
 import { getStudentByClerkId } from "@/sanity/lib/student/getStudentByClerkId";
 import { createEnrollment } from "@/sanity/lib/student/createEnrollment";
 import stripe from "@/lib/stripe";
@@ -28,52 +28,47 @@ export async function POST(req: Request) {
 
     try {
       event = stripe.webhooks.constructEvent(body, signature, webhookSecret);
-    } catch (error: unknown) {
-      const errorMessage =
-        error instanceof Error ? error.message : "Unknown error";
-      console.error(`Webhook signature verification failed: ${errorMessage}`);
-
-      return new NextResponse(`Webhook Error: ${errorMessage}`, {
-        status: 400,
-      });
+    } catch {
+      console.error("Stripe webhook signature verification failed");
+      return new NextResponse("Invalid webhook signature", { status: 400 });
     }
 
-    // Handle the checkout.session.completed event
-    if (event.type === "checkout.session.completed") {
-      const session = event.data.object as Stripe.Checkout.Session;
-
-      // Get the courseId and userId from the metadata
-      const courseId = session.metadata?.courseId;
-      const userId = session.metadata?.userId;
-      console.log("courseId:", courseId);
-      console.log("userId:", userId);
-      if (!courseId || !userId) {
-        return new NextResponse("Missing metadata", { status: 404 });
-      }
-
-      const student = await getStudentByClerkId(userId);
-
-      if (!student) {
-        return new NextResponse("Student not found", { status: 400 });
-      }
-
-      // Create an enrollment record in Sanity
-      await createEnrollment({
-        studentId: student._id,
-        courseId,
-        paymentId: session.id,
-        amount: session.amount_total! / 100, // Convert from cents to dollars
-      });
-      console.log("📦 Stripe Event:", JSON.stringify(event, null, 2));
+    if (
+      event.type !== "checkout.session.completed" &&
+      event.type !== "checkout.session.async_payment_succeeded"
+    ) {
       return new NextResponse(null, { status: 200 });
     }
 
+    const session = event.data.object;
+    if (session.payment_status !== "paid") {
+      return new NextResponse(null, { status: 200 });
+    }
+
+    const courseId = session.metadata?.courseId;
+    const userId = session.metadata?.userId;
+    if (!courseId || !userId) {
+      return new NextResponse("Missing metadata", { status: 404 });
+    }
+
+    if (typeof session.amount_total !== "number") {
+      return new NextResponse("Missing payment amount", { status: 400 });
+    }
+
+    const student = await getStudentByClerkId(userId);
+    if (!student) {
+      return new NextResponse("Student not found", { status: 400 });
+    }
+
+    await createEnrollment({
+      studentId: student._id,
+      courseId,
+      paymentId: session.id,
+      amount: session.amount_total / 100,
+    });
     return new NextResponse(null, { status: 200 });
   } catch (error) {
-    console.error("Error in webhook handler:", error);
-    const message = error instanceof Error ? error.message : "Unknown error";
-    return new NextResponse(`Webhook handler failed: ${message}` as any, {
-      status: 500,
-    });
+    console.error("Stripe enrollment webhook failed", error instanceof Error ? error.name : "UnknownError");
+    return new NextResponse("Webhook handler failed", { status: 500 });
   }
 }

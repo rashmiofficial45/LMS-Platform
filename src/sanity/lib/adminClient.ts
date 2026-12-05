@@ -13,3 +13,9 @@ export const client = createClient({
   },
   token: process.env.SANITY_API_ADMIN_TOKEN,
 });
+
+export const publishedClient = client.withConfig({
+  perspective: "published",
+  stega: false,
+  useCdn: false,
+});

@@ -7,7 +7,6 @@ import { isEnrolledInCourse } from '@/sanity/lib/student/isEnrolledInCourse';
 import { auth } from '@clerk/nextjs/server';
 import { ArrowLeft, BookOpen } from 'lucide-react';
 import { SanityImage } from '@/components/SanityImage';
-import Link from 'next/link';
 import React from 'react'
 
 interface CoursePageProps {
@@ -47,14 +46,14 @@ const CoursePage = async ({ params }: CoursePageProps) => {
                 )}
                 <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-gradient-to-t from-background to-background/85 backdrop-grayscale" />
                 <div className="relative container mx-auto flex flex-col justify-end px-4 pt-6 pb-10 md:pt-8 md:pb-12">
-                    <Link
+                    {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- Full navigation lets the browser scroll to the streamed catalog anchor. */}
+                    <a
                         href="/#courses"
-                        prefetch={false}
                         className="mb-4 flex min-h-11 w-fit items-center text-foreground hover:underline md:mb-6"
                     >
                         <ArrowLeft aria-hidden="true" className="mr-2 h-5 w-5 shrink-0" />
                         Back to Courses
-                    </Link>
+                    </a>
                     <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
                         <div className="min-w-0 break-words">
                             <div className="flex items-center gap-2 mb-4">

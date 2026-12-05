@@ -34,7 +34,8 @@ export function LessonContent({ lesson }: {
 }) {
   const videoUrl = lesson.videoUrl?.trim();
   const loomUrl = lesson.loomUrl?.trim();
-  const notes = lesson.content ?? [];
+  // Older lessons can contain empty blocks without a children array.
+  const notes = lesson.content?.filter((block) => Array.isArray(block.children)) ?? [];
   const hasNotes = notes.some((block) => block.children?.some((span) => span.text?.trim()));
 
   return (

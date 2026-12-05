@@ -4,6 +4,8 @@ export default clerkMiddleware();
 
 export const config = {
   matcher: [
+    // Course slugs can contain dots even when the final segment looks like a static file.
+    "/courses/:slug",
     // Skip Next.js internals and all static files, unless found in search params
     "/((?!_next|[^?]*\\.(?:html?|css|js(?!on)|jpe?g|webp|png|gif|svg|ttf|woff2?|ico|csv|docx?|xlsx?|zip|webmanifest)).*)",
     // Always run for API routes

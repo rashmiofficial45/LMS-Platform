@@ -6,17 +6,29 @@ import styles from "./course-preview.module.css";
 
 const sampleSlug = "responsive-html-and-css";
 
+export function CoursePreviewFallback() {
+  return (
+    <section className={styles.section} aria-label="Sample course">
+      <div className={`${styles.panes} ${styles.loadingFrame}`}>
+        <p role="status">Loading the sample course…</p>
+      </div>
+    </section>
+  );
+}
+
 export async function CoursePreview() {
   const course = await getCourseBySlug(sampleSlug).catch(() => null);
 
   if (!course) {
     return (
-      <section className={styles.section} id="course-preview" aria-label="Course preview">
-        <div className={styles.fallback}>
-          <p>The sample course is currently unavailable.</p>
-          <a href="#courses" className={styles.courseLink}>
-            Browse courses <ArrowUpRight size={15} aria-hidden="true" />
-          </a>
+      <section className={styles.section} aria-label="Course preview">
+        <div className={`${styles.panes} ${styles.loadingFrame}`}>
+          <div className={styles.fallback}>
+            <p>The sample course is currently unavailable.</p>
+            <a href="#courses" className={styles.courseLink}>
+              Browse courses <ArrowUpRight size={15} aria-hidden="true" />
+            </a>
+          </div>
         </div>
       </section>
     );
@@ -32,7 +44,7 @@ export async function CoursePreview() {
   }] : []);
 
   return (
-    <section className={styles.section} id="course-preview" aria-label="Explore a sample course">
+    <section className={styles.section} aria-label="Explore a sample course">
       <CoursePreviewWorkspace
         courseHref={`/courses/${sampleSlug}`}
         course={{

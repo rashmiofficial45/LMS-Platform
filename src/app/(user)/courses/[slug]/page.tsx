@@ -7,7 +7,9 @@ import { isEnrolledInCourse } from '@/sanity/lib/student/isEnrolledInCourse';
 import { auth } from '@clerk/nextjs/server';
 import { ArrowLeft, BookOpen } from 'lucide-react';
 import { SanityImage } from '@/components/SanityImage';
-import React from 'react'
+import { notFound } from 'next/navigation';
+import { Suspense } from 'react';
+import CourseLoading from './CourseLoading';
 
 interface CoursePageProps {
     params: Promise<{
@@ -15,18 +17,25 @@ interface CoursePageProps {
     }>;
 }
 
-const CoursePage = async ({ params }: CoursePageProps) => {
+export default async function CoursePage({ params }: CoursePageProps) {
     const { slug } = await params;
-    const [course, { userId }] = await Promise.all([getCourseBySlug(slug), auth()]);
-    const isEnrolled = userId && course?._id ? await isEnrolledInCourse(await getLearnerId(userId), course._id) : false;
+    const course = await getCourseBySlug(slug);
 
-    if (!course) {
-        return (
-            <div className="container mx-auto px-4 py-8 mt-16">
-                <h1 className="text-4xl font-bold">Course not found</h1>
-            </div>
-        );
-    }
+    // Resolve the slug before showing a loading fallback so missing courses return HTTP 404.
+    if (!course) notFound();
+
+    return (
+        <Suspense fallback={<CourseLoading />}>
+            <CourseDetails course={course} />
+        </Suspense>
+    );
+}
+
+type Course = NonNullable<Awaited<ReturnType<typeof getCourseBySlug>>>;
+
+async function CourseDetails({ course }: { course: Course }) {
+    const { userId } = await auth();
+    const isEnrolled = userId ? await isEnrolledInCourse(await getLearnerId(userId), course._id) : false;
     const priceInCents = getCoursePriceInCents(course.price);
 
     return (
@@ -175,7 +184,4 @@ const CoursePage = async ({ params }: CoursePageProps) => {
             </div>
         </div>
     );
-};
-
-
-export default CoursePage
+}

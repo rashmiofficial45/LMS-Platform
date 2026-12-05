@@ -1,6 +1,5 @@
 import { checkCourseAccess } from "@/lib/auth";
 import getCourseById from "@/sanity/lib/courses/getCourseById";
-import { getCompletedLessonIds } from "@/sanity/lib/lesson/getCourseCompletion";
 import { redirect } from "next/navigation";
 import { auth } from "@clerk/nextjs/server";
 import { getLessonById } from "@/sanity/lib/lesson/getLessonById";
@@ -30,10 +29,7 @@ export default async function LessonPage({ params }: LessonPageProps) {
   );
   if (!hasLesson) return redirect(`/dashboard/courses/${courseId}`);
 
-  const [lesson, completedLessonIds] = await Promise.all([
-    getLessonById(lessonId),
-    getCompletedLessonIds(access.studentId, courseId),
-  ]);
+  const lesson = await getLessonById(lessonId);
   if (!lesson) return redirect(`/dashboard/courses/${courseId}`);
 
   return (
@@ -48,12 +44,7 @@ export default async function LessonPage({ params }: LessonPageProps) {
         </div>
       </article>
 
-      <LessonCompleteButton
-        key={lessonId}
-        courseId={courseId}
-        lessonId={lesson._id}
-        completed={completedLessonIds.includes(lessonId)}
-      />
+      <LessonCompleteButton lessonId={lesson._id} />
     </>
   );
 }

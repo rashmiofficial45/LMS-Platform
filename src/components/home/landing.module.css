@@ -201,20 +201,10 @@
 
 .hero .actions a:focus-visible { outline-color: var(--hero-accent); }
 
-.previewFallback,
 .catalogFallback,
 .footerInner {
   width: min(var(--home-content-width), calc(100% - 2 * var(--home-gutter)));
   margin-inline: auto;
-}
-
-.previewFallback {
-  display: grid;
-  min-height: clamp(16rem, 38vw, 30rem);
-  place-items: center;
-  border: 1px solid var(--border);
-  border-radius: 1.5rem;
-  color: var(--landing-muted);
 }
 
 .catalogFallback {

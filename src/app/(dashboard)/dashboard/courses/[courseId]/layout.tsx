@@ -3,7 +3,6 @@ import { auth } from "@clerk/nextjs/server";
 import getCourseById from "@/sanity/lib/courses/getCourseById";
 import { Classroom } from "@/components/dashboard/Classroom";
 import { getCompletedLessonIds } from "@/sanity/lib/lesson/getCourseCompletion";
-import { getCourseLearningProgress } from "@/lib/courseProgress";
 import { checkCourseAccess } from "@/lib/auth";
 
 interface CourseLayoutProps {
@@ -47,10 +46,8 @@ export default async function CourseLayout({
             lessons: lessons?.filter((lesson) => lesson != null).map(({ _id, title }) => ({ _id, title })) ?? null,
         })) ?? null,
     };
-    const { courseProgress } = getCourseLearningProgress(outline.modules, completedLessonIds);
-
     return (
-        <Classroom course={outline} completedLessonIds={completedLessonIds} progress={courseProgress}>
+        <Classroom key={`${userId}:${courseId}`} course={outline} completedLessonIds={completedLessonIds}>
             {children}
         </Classroom>
     );

@@ -1,43 +1,13 @@
 "use client";
 
 import { Circle, CircleCheck, Loader2 } from "lucide-react";
-import { useRouter } from "next/navigation";
-import { useState } from "react";
 import { cn } from "@/lib/utils";
-import { setLessonCompletion } from "@/app/action/CompleteLessonAction";
+import { useClassroomLessonProgress } from "./dashboard/Classroom";
 import styles from "./dashboard/lesson-reader.module.css";
 
-interface LessonCompleteButtonProps {
-    courseId: string;
-    lessonId: string;
-    completed: boolean;
-}
-
-export function LessonCompleteButton({ courseId, lessonId, completed }: LessonCompleteButtonProps) {
-    const router = useRouter();
-    const [pending, setPending] = useState(false);
-    const [saved, setSaved] = useState<boolean>();
-    const [error, setError] = useState(false);
-    const isCompleted = saved ?? completed;
+export function LessonCompleteButton({ lessonId }: { lessonId: string }) {
+    const { completed: isCompleted, pending, error, toggleCompletion } = useClassroomLessonProgress(lessonId);
     const Icon = pending ? Loader2 : isCompleted ? CircleCheck : Circle;
-
-    async function toggleCompletion() {
-        setPending(true);
-        setError(false);
-        try {
-            const result = await setLessonCompletion(courseId, lessonId, !isCompleted);
-            if (result.success) {
-                setSaved(result.completed);
-                router.refresh();
-            } else {
-                setError(true);
-            }
-        } catch {
-            setError(true);
-        } finally {
-            setPending(false);
-        }
-    }
 
     return (
         <footer className={styles.completion} data-completed={isCompleted}>

@@ -18,6 +18,8 @@ type CoursePreviewWorkspaceProps = {
 const emptyProgress = "[]";
 const progressChanged = "wehub-preview-progress";
 const sidebarId = "course-preview-outline";
+const previewHash = { student: "#course-preview", admin: "#admin-preview" };
+type PreviewMode = keyof typeof previewHash;
 
 function subscribeToProgress(listener: () => void) {
   window.addEventListener("storage", listener);
@@ -81,7 +83,7 @@ function countLabel(count: number, noun: string) {
 export function CoursePreviewWorkspace({ course, courseHref, modules }: CoursePreviewWorkspaceProps) {
   const { completed, toggleProgress } = usePreviewProgress(course._id);
   const [sidebarOpen, setSidebarOpen] = useState(true);
-  const [mode, setMode] = useState<"student" | "admin">("student");
+  const [mode, setMode] = useState<PreviewMode>("student");
   const [{ published, drafts, unpublished }, setDocuments] = useState<{
     published: PreviewDocuments;
     drafts: PreviewDocuments;
@@ -113,14 +115,23 @@ export function CoursePreviewWorkspace({ course, courseHref, modules }: CoursePr
   useEffect(() => {
     function selectFromHash() {
       const hash = window.location.hash;
-      if (hash !== "#admin-preview" && hash !== "#course-preview") return;
-      setMode(hash === "#admin-preview" ? "admin" : "student");
+      if (hash === previewHash.admin) setMode("admin");
+      if (hash === previewHash.student) setMode("student");
     }
 
     selectFromHash();
     window.addEventListener("hashchange", selectFromHash);
     return () => window.removeEventListener("hashchange", selectFromHash);
   }, []);
+
+  function selectMode(nextMode: PreviewMode) {
+    setMode(nextMode);
+    const hash = window.location.hash;
+    const nextHash = previewHash[nextMode];
+    if (hash !== nextHash && (hash === previewHash.student || hash === previewHash.admin)) {
+      window.history.replaceState(window.history.state, "", nextHash);
+    }
+  }
 
   function updateDraft(document: PreviewDocument) {
     setDocuments((state) => ({
@@ -155,16 +166,11 @@ export function CoursePreviewWorkspace({ course, courseHref, modules }: CoursePr
     <div id="admin-preview">
       <div className={styles.frame}>
         <div className={styles.modeSwitch} role="group" aria-label="Course preview mode">
-          <button type="button" className={styles.modeButton} aria-pressed={mode === "student"} onClick={() => {
-            setMode("student");
-            if (window.location.hash === "#admin-preview") window.history.replaceState(window.history.state, "", "#course-preview");
-          }}>
+          <button type="button" className={styles.modeButton} aria-pressed={mode === "student"} onClick={() => selectMode("student")}>
             <GraduationCap size={15} aria-hidden="true" />
             Student
           </button>
-          <button type="button" className={styles.modeButton} aria-pressed={mode === "admin"} onClick={() => {
-            setMode("admin");
-          }}>
+          <button type="button" className={styles.modeButton} aria-pressed={mode === "admin"} onClick={() => selectMode("admin")}>
             <ShieldCheck size={14} aria-hidden="true" />
             Admin
           </button>

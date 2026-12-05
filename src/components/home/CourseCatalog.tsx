@@ -29,7 +29,7 @@ export function CourseCatalog({ courses }: { courses: GetCoursesQueryResult }) {
     });
 
   return (
-    <section className={styles.catalog} id="courses" aria-labelledby="catalog-title">
+    <section className={styles.catalog} aria-labelledby="catalog-title">
       <div className={styles.container}>
         <div className={styles.heading}>
           <SelectionHeading id="catalog-title" text="Course catalog" />

@@ -3,9 +3,10 @@ import { ArrowDown, ArrowRight } from "lucide-react";
 import { Suspense } from "react";
 
 import { CourseCatalog } from "@/components/home/CourseCatalog";
-import { CoursePreview } from "@/components/home/CoursePreview";
+import { CoursePreview, CoursePreviewFallback } from "@/components/home/CoursePreview";
 import { EducatorFeatures } from "@/components/home/EducatorFeatures";
 import { HomeEntrance, HomeMotion } from "@/components/home/HomeMotion";
+import { RestoreCatalogAnchor } from "@/components/home/RestoreCatalogAnchor";
 import { StudioFeatures } from "@/components/home/StudioFeatures";
 import { WeHubBrand } from "@/components/WeHubBrand";
 import styles from "@/components/home/landing.module.css";
@@ -24,17 +25,9 @@ async function FeaturedCourses() {
 
 function CatalogFallback() {
   return (
-    <section id="courses" className={styles.catalogFallback} aria-labelledby="catalog-loading-heading">
+    <section className={styles.catalogFallback} aria-labelledby="catalog-loading-heading">
       <h2 id="catalog-loading-heading">Course catalog</h2>
       <p role="status">Loading courses…</p>
-    </section>
-  );
-}
-
-function PreviewFallback() {
-  return (
-    <section id="course-preview" className={styles.previewFallback} aria-label="Sample course">
-      <p role="status">Loading the sample course…</p>
     </section>
   );
 }
@@ -72,14 +65,19 @@ export default function Home() {
         </section>
 
         <div id="how-it-works">
-          <Suspense fallback={<PreviewFallback />}>
-            <CoursePreview />
-          </Suspense>
+          <div id="course-preview">
+            <Suspense fallback={<CoursePreviewFallback />}>
+              <CoursePreview />
+            </Suspense>
+          </div>
         </div>
 
-        <Suspense fallback={<CatalogFallback />}>
-          <FeaturedCourses />
-        </Suspense>
+        <div id="courses">
+          <RestoreCatalogAnchor />
+          <Suspense fallback={<CatalogFallback />}>
+            <FeaturedCourses />
+          </Suspense>
+        </div>
 
         <StudioFeatures />
         <EducatorFeatures />

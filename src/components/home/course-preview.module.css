@@ -4,7 +4,6 @@
   margin-inline: auto;
   padding-top: 2.75rem;
   padding-bottom: clamp(3rem, 8vw, 7rem);
-  scroll-margin-top: 96px;
 }
 
 .libraryLink:focus-visible,
@@ -106,6 +105,13 @@
   block-size: clamp(32rem, 80svh, 47rem);
   overflow: clip;
   border-radius: var(--frame-radius);
+}
+
+.loadingFrame {
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--border);
+  color: var(--landing-muted);
 }
 
 .pane {

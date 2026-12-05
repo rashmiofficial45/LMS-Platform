@@ -1,0 +1,304 @@
+.card {
+  --course-card-surface: #fff;
+  --course-card-line: color-mix(in srgb, var(--foreground) 11%, var(--course-card-surface));
+  --course-card-muted: color-mix(in srgb, var(--foreground) 73%, var(--course-card-surface));
+  --course-card-soft: color-mix(in srgb, var(--foreground) 6%, var(--course-card-surface));
+  display: flex;
+  height: 100%;
+  min-width: 0;
+  flex-direction: column;
+  padding: .5rem;
+  border: 1px solid var(--course-card-line);
+  border-radius: 1.25rem;
+  background: var(--course-card-surface);
+  color: var(--foreground);
+  text-decoration: none;
+}
+
+:global(.dark) .card { --course-card-surface: #151515; }
+
+.card:focus-visible {
+  outline: 2px solid var(--foreground);
+  outline-offset: 3px;
+}
+
+.media {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: .7rem;
+  background: var(--course-card-soft);
+  color: var(--course-card-muted);
+}
+
+.cover {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.content {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: .45rem;
+  padding: .95rem clamp(.75rem, 1.2vw, 1rem) .5rem;
+}
+
+.meta {
+  display: flex;
+  align-items: baseline;
+  gap: .5rem 1rem;
+  font-size: .8125rem;
+  line-height: 1.35;
+}
+
+.category {
+  color: var(--course-card-muted);
+  font-weight: 550;
+  overflow-wrap: anywhere;
+}
+
+.price {
+  margin-inline-start: auto;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.openCourse {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: .3rem;
+  margin-inline-start: auto;
+  white-space: nowrap;
+  font-size: .8125rem;
+  font-weight: 650;
+}
+
+.title {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: clamp(1.125rem, 1.55vw, 1.25rem);
+  font-weight: 650;
+  line-height: 1.22;
+  letter-spacing: -.033em;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.description {
+  display: -webkit-box;
+  overflow: hidden;
+  margin-block-end: .5rem;
+  color: var(--course-card-muted);
+  font-size: .9375rem;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.footer {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: .75rem;
+  margin-top: auto;
+  padding-top: .75rem;
+  border-top: 1px solid var(--course-card-line);
+}
+
+.instructor {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: .5rem;
+  color: var(--foreground);
+  font-size: .8125rem;
+  font-weight: 550;
+}
+
+.instructorName {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.avatar {
+  display: grid;
+  width: 1.5rem;
+  height: 1.5rem;
+  flex: 0 0 1.5rem;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 50%;
+  background: var(--course-card-soft);
+  color: var(--foreground);
+  font-size: .6875rem;
+  font-weight: 700;
+}
+
+.avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.arrow {
+  display: grid;
+  width: 2rem;
+  height: 2rem;
+  flex: none;
+  place-items: center;
+  margin-inline-start: auto;
+  border-radius: 50%;
+  background: var(--course-card-soft);
+  color: var(--foreground);
+}
+
+@media (hover: hover) {
+  .card:hover {
+    border-color: color-mix(in srgb, var(--foreground) 25%, var(--course-card-surface));
+    box-shadow: 0 12px 24px -16px rgb(0 0 0 / 30%);
+  }
+
+  .card:hover .arrow {
+    background: var(--foreground);
+    color: var(--course-card-surface);
+  }
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .card { transition: transform 170ms ease-out, border-color 170ms ease-out, box-shadow 170ms ease-out; }
+  .cover { transition: transform 220ms ease-out; }
+  .arrow { transition: color 170ms ease-out, background-color 170ms ease-out; }
+
+  .card:hover { transform: translateY(-2px); }
+  .card:hover .cover { transform: scale(1.025); }
+}
+
+.progress {
+  display: grid;
+  gap: .375rem;
+  margin-block: .35rem .65rem;
+  color: var(--foreground);
+  font-size: .8125rem;
+}
+
+.progress > div:first-child {
+  display: flex;
+  justify-content: space-between;
+}
+
+.progress [role="progressbar"] {
+  height: .25rem;
+}
+
+.card[data-library-card] {
+  --library-tint: rgb(246 245 242 / .91);
+  --library-layer: rgb(255 255 255 / .63);
+  --library-edge: rgb(29 37 31 / .1);
+  --library-rim: rgb(255 255 255 / .88);
+  --library-shadow: rgb(29 37 31 / .12);
+  --library-progress: #36654d;
+  border: 1px solid var(--library-edge);
+  border-radius: 1.4rem;
+  background: linear-gradient(150deg, var(--library-layer), transparent 72%), var(--library-tint);
+  box-shadow: inset 0 1px 1px var(--library-rim), 0 12px 24px -17px var(--library-shadow), 0 3px 7px -5px var(--library-shadow);
+}
+
+:global(.dark) .card[data-library-card] {
+  --library-tint: rgb(26 27 26 / .94);
+  --library-layer: rgb(255 255 255 / .045);
+  --library-edge: rgb(255 255 255 / .12);
+  --library-rim: rgb(255 255 255 / .12);
+  --library-shadow: rgb(0 0 0 / .62);
+  --library-progress: #9ac8aa;
+}
+
+.card[data-library-card] .media {
+  border-radius: .95rem;
+  box-shadow: 0 0 0 1px var(--library-edge);
+}
+
+.card[data-library-card] .meta {
+  min-height: 1.75rem;
+  align-items: center;
+  gap: .55rem;
+}
+
+.card[data-library-card] .category {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.card[data-library-card] .title,
+.card[data-library-card] .description {
+  /* Reserve two lines so a short or absent description leaves the progress aligned. */
+  min-block-size: 2lh;
+}
+
+.card[data-library-card] .description { margin-block-end: 0; }
+
+.card[data-library-card] .price,
+.card[data-library-card] .progress,
+.card[data-library-card] .openCourse {
+  background: var(--library-layer);
+  box-shadow: inset 0 1px 0 var(--library-rim), inset 0 0 0 1px var(--library-edge), 0 3px 8px -7px var(--library-shadow);
+}
+
+.card[data-library-card] .price,
+.card[data-library-card] .openCourse {
+  border-radius: 999px;
+  padding: .33rem .64rem;
+}
+
+.card[data-library-card] .progress {
+  gap: .5rem;
+  margin: auto 0 0;
+  padding: .52rem .65rem .62rem;
+  border-radius: .75rem;
+}
+
+.card[data-library-card] .progress > div:first-child { font-variant-numeric: tabular-nums; }
+.card[data-library-card] .progress [role="progressbar"] { background: color-mix(in srgb, var(--foreground) 14%, transparent); }
+.card[data-library-card] .progress [data-slot="progress-indicator"] {
+  border-radius: inherit;
+  background: var(--library-progress);
+}
+
+.card[data-library-card] .footer { margin-top: 0; }
+
+@media (hover: hover) {
+  .card[data-library-card]:hover {
+    border-color: color-mix(in srgb, var(--foreground) 24%, transparent);
+    box-shadow: inset 0 1px 1px var(--library-rim), 0 16px 30px -18px var(--library-shadow);
+  }
+
+  .card[data-library-card]:hover .openCourse {
+    background: color-mix(in srgb, var(--foreground) 11%, transparent);
+  }
+}
+
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {
+  .card[data-library-card] {
+    --library-layer: var(--background);
+    background: var(--course-card-surface);
+    box-shadow: none;
+  }
+
+  .card[data-library-card] :is(.price, .progress, .openCourse) {
+    border: 1px solid var(--course-card-line);
+    box-shadow: none;
+  }
+}

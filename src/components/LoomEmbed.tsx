@@ -1,5 +1,3 @@
-"use client";
-
 interface LoomEmbedProps {
     shareUrl: string;
 }
@@ -12,6 +10,8 @@ export function LoomEmbed({ shareUrl }: LoomEmbedProps) {
         <div className="relative w-full aspect-video rounded-lg overflow-hidden">
             <iframe
                 src={embedUrl}
+                title="Loom lesson video"
+                loading="lazy"
                 allowFullScreen
                 className="absolute top-0 left-0 w-full h-full"
             />

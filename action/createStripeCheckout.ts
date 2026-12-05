@@ -1,7 +1,9 @@
 "use server";
 import baseUrl from "@/lib/baseUrl";
+import { learnerIdFor } from "@/lib/learner-identity";
 import { getCoursePriceInCents } from "@/lib/course-price";
 import stripe from "@/lib/stripe";
+import { getStripeCheckoutUrl } from "@/lib/stripe-checkout-url";
 import { publishedClient } from "@/sanity/lib/adminClient";
 import { urlFor } from "@/sanity/lib/image";
 import { createEnrollment } from "@/sanity/lib/student/createEnrollment";
@@ -38,15 +40,16 @@ export default async function createStripeCheckout(courseId: string) {
   }
 
   const clerk = await clerkClient();
-  const { emailAddresses, firstName, lastName, imageUrl } =
-    await clerk.users.getUser(userId);
+  const user = await clerk.users.getUser(userId);
+  const { emailAddresses, firstName, lastName, imageUrl } = user;
+  const learnerId = learnerIdFor(user);
   const email = emailAddresses[0]?.emailAddress;
   if (!email) {
     throw new Error("User email not found in Clerk");
   }
 
   const student = await createStudentIfNotExists({
-    clerkId: userId,
+    clerkId: learnerId,
     email,
     firstName: firstName || email,
     lastName: lastName || "",
@@ -94,7 +97,7 @@ export default async function createStripeCheckout(courseId: string) {
     mode: "payment",
     success_url: `${baseUrl}${courseUrl}`,
     cancel_url: `${baseUrl}${courseUrl}?canceled=true`,
-    metadata: { courseId: course._id, userId },
+    metadata: { courseId: course._id, userId: learnerId },
   });
-  return { url: session.url };
+  return { url: getStripeCheckoutUrl(session) };
 }

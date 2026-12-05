@@ -1,4 +1,5 @@
 import { cache } from "react";
+import { getLearnerId } from "@/lib/learner-identity";
 import { isStudentEnrolledInCourse } from "@/sanity/lib/student/isEnrolledInCourse";
 import { getStudentByClerkId } from "@/sanity/lib/student/getStudentByClerkId";
 import getCourseById from "@/sanity/lib/courses/getCourseById";
@@ -18,7 +19,7 @@ export const checkCourseAccess = cache(async function checkCourseAccess(
     };
   }
 
-  const student = await getStudentByClerkId(clerkId);
+  const student = await getStudentByClerkId(await getLearnerId(clerkId));
   if (!student?._id) {
     return {
       isAuthorized: false,

@@ -1,4 +1,5 @@
 import EnrollButton from '@/components/EnrollButton';
+import { getLearnerId } from '@/lib/learner-identity';
 import { formatCoursePrice, getCoursePriceInCents } from '@/lib/course-price';
 import getCourseBySlug from '@/sanity/lib/courses/getCoursesBySlug';
 import { urlFor } from '@/sanity/lib/image';
@@ -18,7 +19,7 @@ interface CoursePageProps {
 const CoursePage = async ({ params }: CoursePageProps) => {
     const { slug } = await params;
     const [course, { userId }] = await Promise.all([getCourseBySlug(slug), auth()]);
-    const isEnrolled = userId && course?._id ? await isEnrolledInCourse(userId, course._id) : false;
+    const isEnrolled = userId && course?._id ? await isEnrolledInCourse(await getLearnerId(userId), course._id) : false;
 
     if (!course) {
         return (
@@ -32,11 +33,11 @@ const CoursePage = async ({ params }: CoursePageProps) => {
     return (
         <div className="min-h-screen bg-background">
             {/* Hero Section */}
-            <div className="relative h-[60vh] w-full">
+            <div className="relative grid min-h-[60svh] w-full">
                 {course.image && (
                     <SanityImage
                         src={urlFor(course.image).url() || ""}
-                        alt={course.title || "Course Title"}
+                        alt=""
                         fill
                         className="object-cover"
                         sizes="100vw"
@@ -44,18 +45,18 @@ const CoursePage = async ({ params }: CoursePageProps) => {
                         fetchPriority="high"
                     />
                 )}
-                <div className="absolute inset-0 bg-gradient-to-t from-background to-background/85 backdrop-grayscale" />
-                <div className="absolute inset-0 container mx-auto px-4 flex flex-col justify-end pb-12">
+                <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-gradient-to-t from-background to-background/85 backdrop-grayscale" />
+                <div className="relative container mx-auto flex flex-col justify-end px-4 pt-6 pb-10 md:pt-8 md:pb-12">
                     <Link
-                        href="/"
+                        href="/#courses"
                         prefetch={false}
-                        className="mb-8 flex w-fit items-center text-foreground hover:underline"
+                        className="mb-4 flex min-h-11 w-fit items-center text-foreground hover:underline md:mb-6"
                     >
-                        <ArrowLeft className="mr-2 h-5 w-5" />
+                        <ArrowLeft aria-hidden="true" className="mr-2 h-5 w-5 shrink-0" />
                         Back to Courses
                     </Link>
                     <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
-                        <div>
+                        <div className="min-w-0 break-words">
                             <div className="flex items-center gap-2 mb-4">
                                 <span className="rounded-full border border-border bg-background/90 px-3 py-1 text-sm font-medium text-foreground backdrop-blur-sm">
                                     {course.category?.name || "Uncategorized"}
@@ -68,7 +69,7 @@ const CoursePage = async ({ params }: CoursePageProps) => {
                                 {course.description}
                             </p>
                         </div>
-                        <div className="rounded-lg border border-border bg-background/90 p-6 backdrop-blur-sm md:min-w-[300px]">
+                        <div className="rounded-lg border border-border bg-background/90 p-6 backdrop-blur-sm md:min-w-[300px] md:shrink-0">
                             {priceInCents !== null && (
                                 <div className="text-3xl font-bold text-foreground mb-4">
                                     {formatCoursePrice(priceInCents)}

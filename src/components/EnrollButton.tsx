@@ -25,7 +25,11 @@ function EnrollButton({
             try {
                 const { url } = await createStripeCheckout(courseId);
                 if (!url) throw new Error("Missing enrollment URL");
-                router.push(url);
+                if (url.startsWith("/")) {
+                    router.push(url);
+                } else {
+                    window.location.assign(url);
+                }
             } catch {
                 setEnrollmentError("Enrollment failed. Please try again.");
             }

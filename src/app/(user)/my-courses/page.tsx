@@ -1,4 +1,5 @@
 import { auth } from "@clerk/nextjs/server";
+import { getLearnerId } from "@/lib/learner-identity";
 import { MyCoursesLibrary } from "@/components/MyCoursesLibrary";
 import type { EnrollmentLabel } from "@/components/CourseCardView";
 import { getCourseProgress } from "@/sanity/lib/lesson/getCourseProgress";
@@ -14,7 +15,8 @@ export default async function MyCoursesPage() {
   const { userId, redirectToSignIn } = await auth();
   if (!userId) return redirectToSignIn({ returnBackUrl: "/my-courses" });
 
-  const enrollments = await getEnrolledCourses(userId);
+  const learnerId = await getLearnerId(userId);
+  const enrollments = await getEnrolledCourses(learnerId);
   const coursesById = new Map<string, {
     course: NonNullable<(typeof enrollments)[number]["course"]>;
     enrollment: EnrollmentLabel;
@@ -30,7 +32,7 @@ export default async function MyCoursesPage() {
   }
 
   const courses = await Promise.all([...coursesById.values()].map(async ({ course, enrollment }) => {
-    const { courseProgress, nextLessonId } = await getCourseProgress(userId, course._id);
+    const { courseProgress, nextLessonId } = await getCourseProgress(learnerId, course._id);
     const path = `/dashboard/courses/${encodeURIComponent(course._id)}`;
 
     return {

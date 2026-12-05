@@ -5,7 +5,7 @@ import { Moon, Sun } from "lucide-react";
 import { useTheme } from "next-themes";
 import { Button } from "@/components/ui/button";
 
-export function ModeToggle() {
+export function ModeToggle({ className }: { className?: string }) {
   const { theme, setTheme } = useTheme();
   const [mounted, setMounted] = React.useState(false);
 
@@ -14,26 +14,27 @@ export function ModeToggle() {
     setMounted(true);
   }, []);
 
-  const toggleTheme = () => {
-    setTheme(theme === "dark" ? "light" : "dark");
-  };
-
   // Avoid rendering theme-dependent UI until after the client has mounted.
   if (!mounted) {
     return null;
   }
 
+  const isDark = theme === "dark";
+
   return (
     <Button
+      className={className}
+      type="button"
       variant="ghost"
       size="sm"
-      onClick={toggleTheme}
-      className="relative md:border-1"
+      onClick={() => setTheme(isDark ? "light" : "dark")}
+      aria-label="Dark mode"
+      aria-pressed={isDark}
     >
-      {theme === "light" ? (
-        <Sun className="h-[1.2rem] w-[1.2rem] rotate-0 scale-120 md:scale-110" />
+      {isDark ? (
+        <Moon aria-hidden="true" className="size-5" />
       ) : (
-        <Moon className="h-[1.2rem] w-[1.2rem] rotate-0 scale-120 md:scale-110" />
+        <Sun aria-hidden="true" className="size-5" />
       )}
     </Button>
   );

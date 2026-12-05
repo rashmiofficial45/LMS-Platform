@@ -15,7 +15,7 @@ export function Loader({ className, size = "md" }: LoaderProps) {
     return (
         <div
             className={cn(
-                "border-gray-400 border-t-gray-600 rounded-full animate-spin",
+                "animate-spin rounded-full border-border border-t-foreground",
                 sizeClasses[size],
                 className
             )}

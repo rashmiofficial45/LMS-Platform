@@ -1,7 +1,8 @@
+import { cache } from "react";
 import { sanityFetch } from "../live";
 import { defineQuery } from "groq";
 
-async function getCourseById(id: string) {
+const getCourseById = cache(async function getCourseById(id: string) {
   const getCourseByIdQuery =
     defineQuery(`*[_type == "course" && _id == $id][0] {
       ...,  // Spread all course fields
@@ -20,6 +21,6 @@ async function getCourseById(id: string) {
 
   // Return just the data portion of the response
   return course.data;
-}
+});
 
 export default getCourseById;

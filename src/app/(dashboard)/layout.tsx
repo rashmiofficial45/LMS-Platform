@@ -1,7 +1,5 @@
 import type { Metadata } from "next";
-import { ClerkProvider } from "@clerk/nextjs";
 import { SanityLive } from "@/sanity/lib/live";
-import { SidebarProvider } from "@/components/providers/SidebarProvider";
 
 export const metadata: Metadata = {
     title: "User",
@@ -14,13 +12,9 @@ export default function UserLayout({
     children: React.ReactNode;
 }>) {
     return (
-        <ClerkProvider>
-            <SidebarProvider>
-                <div className="h-full">
-                    {children}
-                </div>
-            </SidebarProvider>
+        <>
+            {children}
             <SanityLive />
-        </ClerkProvider>
+        </>
     );
 }

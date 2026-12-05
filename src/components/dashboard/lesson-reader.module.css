@@ -1,0 +1,60 @@
+.completion {
+    --completion-fill: #903c1c;
+    --completion-hover: #783017;
+    position: sticky;
+    z-index: 10;
+    inset-block-end: 0;
+    margin-block-start: auto;
+    border-block-start: 1px solid var(--border);
+    background: var(--background);
+    padding-block-end: env(safe-area-inset-bottom);
+}
+
+.completion[data-completed="true"] {
+    --completion-fill: #24543b;
+    --completion-hover: #19442e;
+}
+
+.completionInner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.625rem 0.75rem;
+    width: 100%;
+    max-width: 56rem;
+    margin-inline: auto;
+    padding: 0.75rem 1rem;
+}
+
+.completeAction {
+    display: inline-flex;
+    flex: none;
+    min-height: 2.75rem;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    margin-inline-start: auto;
+    border-radius: 0.5rem;
+    padding: 0.625rem 1rem;
+    background: var(--completion-fill);
+    color: #fff;
+    cursor: pointer;
+    font-size: 0.875rem;
+    font-weight: 600;
+}
+
+.completeAction:disabled {
+    cursor: wait;
+}
+
+.completeAction:focus-visible {
+    outline: 2px solid var(--foreground);
+    outline-offset: 3px;
+}
+
+@media (hover: hover) {
+    .completeAction:hover:not(:disabled) {
+        background: var(--completion-hover);
+    }
+}

@@ -5,7 +5,6 @@ import { cn } from "@/lib/utils";
 
 interface CourseProgressProps {
     progress: number;
-    variant?: "default" | "success";
     size?: "default" | "sm";
     showPercentage?: boolean;
     label?: string;
@@ -14,7 +13,6 @@ interface CourseProgressProps {
 
 export function CourseProgress({
     progress,
-    variant = "default",
     size = "default",
     showPercentage = true,
     label,
@@ -30,10 +28,10 @@ export function CourseProgress({
             </div>
             <Progress
                 value={progress}
+                aria-label={label ?? "Course progress"}
                 className={cn(
                     "h-2 transition-all",
-                    size === "sm" && "h-1",
-                    variant === "success" && "[&>div]:bg-emerald-600"
+                    size === "sm" && "h-1"
                 )}
             />
         </div>

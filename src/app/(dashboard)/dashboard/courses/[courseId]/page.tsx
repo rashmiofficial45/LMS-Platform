@@ -15,10 +15,11 @@ export default async function CoursePage({ params }: CoursePageProps) {
         return redirect("/");
     }
 
-    // Redirect to the first lesson of the first module if available
-    if (course.modules?.[0].lessons?.[0]._id) {
+    const firstLesson = course.modules?.flatMap((module) => module?.lessons ?? [])
+        .find((lesson) => lesson?._id);
+    if (firstLesson) {
         return redirect(
-            `/dashboard/courses/${courseId}/lessons/${course.modules[0].lessons[0]._id}`
+            `/dashboard/courses/${courseId}/lessons/${firstLesson._id}`
         );
     }
 

@@ -1,14 +1,13 @@
-import { isEnrolledInCourse } from "@/sanity/lib/student/isEnrolledInCourse";
+import { cache } from "react";
+import { isStudentEnrolledInCourse } from "@/sanity/lib/student/isEnrolledInCourse";
 import { getStudentByClerkId } from "@/sanity/lib/student/getStudentByClerkId";
 import getCourseById from "@/sanity/lib/courses/getCourseById";
 
-interface AuthResult {
-  isAuthorized: boolean;
-  redirect?: string;
-  studentId?: string;
-}
+type AuthResult =
+  | { isAuthorized: true; studentId: string }
+  | { isAuthorized: false; redirect: string };
 
-export async function checkCourseAccess(
+export const checkCourseAccess = cache(async function checkCourseAccess(
   clerkId: string | null,
   courseId: string
 ): Promise<AuthResult> {
@@ -27,12 +26,13 @@ export async function checkCourseAccess(
     };
   }
 
-  const isEnrolled = await isEnrolledInCourse(clerkId, courseId);
-  const course = await getCourseById(courseId);
+  const isEnrolled = await isStudentEnrolledInCourse(student._id, courseId);
   if (!isEnrolled) {
+    const course = await getCourseById(courseId);
+    const slug = course?.slug?.current;
     return {
       isAuthorized: false,
-      redirect: `/courses/${course?.slug?.current}`,
+      redirect: slug ? `/courses/${encodeURIComponent(slug)}` : "/my-courses",
     };
   }
 
@@ -40,4 +40,4 @@ export async function checkCourseAccess(
     isAuthorized: true,
     studentId: student._id,
   };
-}
+});

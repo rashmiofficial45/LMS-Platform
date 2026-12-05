@@ -1,5 +1,5 @@
 import { defineQuery } from "groq";
-import { sanityFetch } from "../live";
+import { publishedClient } from "../adminClient";
 
 export async function getEnrolledCourses(clerkId: string) {
   const getEnrolledCoursesQuery =
@@ -15,10 +15,11 @@ export async function getEnrolledCourses(clerkId: string) {
     }
   }`);
 
-  const result = await sanityFetch({
-    query: getEnrolledCoursesQuery,
-    params: { clerkId },
-  });
+  const result = await publishedClient.fetch(
+    getEnrolledCoursesQuery,
+    { clerkId },
+    { cache: "no-store" }
+  );
 
-  return result?.data?.enrolledCourses || [];
+  return result?.enrolledCourses ?? [];
 }

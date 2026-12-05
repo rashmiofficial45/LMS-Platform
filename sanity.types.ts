@@ -764,6 +764,11 @@ export type GetCompletionsQueryResult = {
     };
   } | null;
 };
+// Variable: completedLessonIdsQuery
+// Query: *[      _type == "lessonCompletion" && student._ref == $studentId && course._ref == $courseId    ]{"lessonId": lesson->_id}
+export type CompletedLessonIdsQueryResult = Array<{
+  lessonId: string | null;
+}>;
 
 // Source: src/sanity/lib/lesson/getCourseProgress.ts
 // Variable: progressQuery
@@ -943,42 +948,6 @@ export type GetLessonByIdQueryResult = {
   module: null;
 } | null;
 
-// Source: src/sanity/lib/lesson/getLessonCompletionStatus.ts
-// Variable: completionStatusQuery
-// Query: *[_type == "lessonCompletion" && student._ref == $studentId && lesson._ref == $lessonId][0] {    ...  }
-export type CompletionStatusQueryResult = {
-  _id: string;
-  _type: "lessonCompletion";
-  _createdAt: string;
-  _updatedAt: string;
-  _rev: string;
-  student?: {
-    _ref: string;
-    _type: "reference";
-    _weak?: boolean;
-    [internalGroqTypeReferenceTo]?: "student";
-  };
-  lesson?: {
-    _ref: string;
-    _type: "reference";
-    _weak?: boolean;
-    [internalGroqTypeReferenceTo]?: "lesson";
-  };
-  module?: {
-    _ref: string;
-    _type: "reference";
-    _weak?: boolean;
-    [internalGroqTypeReferenceTo]?: "module";
-  };
-  course?: {
-    _ref: string;
-    _type: "reference";
-    _weak?: boolean;
-    [internalGroqTypeReferenceTo]?: "course";
-  };
-  completedAt?: string;
-} | null;
-
 // Source: src/sanity/lib/student/getEnrolledCourses.ts
 // Variable: getEnrolledCoursesQuery
 // Query: *[_type == "student" && clerkId == $clerkId][0] {    "enrolledCourses": *[_type == "enrollment" && student._ref == ^._id] {      ...,      "course": course-> {        ...,        "slug": slug.current,        "category": category->{...},        "instructor": instructor->{...}      }    }  }
@@ -1116,8 +1085,8 @@ declare module "@sanity/client" {
     "*[_type == \"course\" && slug.current == $slug][0] {\n      ...,\n      \"category\": category->{name},\n      \"instructor\": instructor->{name, bio, photo},\n      \"modules\": modules[]-> {\n        _id, title,\n        \"lessons\": lessons[]->{_id, title}\n      }\n    }": GetCourseBySlugQueryResult;
     "*[_type == \"course\" && (\n    title match $term + \"*\" ||\n    description match $term + \"*\" ||\n    category->name match $term + \"*\"\n  )] {\n    ...,\n    \"slug\": slug.current,\n    \"category\": category->{...},\n    \"instructor\": instructor->{...}\n  }": SearchQueryResult;
     "{\n    \"completedLessons\": *[_type == \"lessonCompletion\" && student._ref == $studentId && course._ref == $courseId] {\n      ...,\n      \"lesson\": lesson->{...},\n      \"module\": module->{...}\n    },\n    \"course\": *[_type == \"course\" && _id == $courseId][0] {\n      ...,\n      \"modules\": modules[]-> {\n        ...,\n        \"lessons\": lessons[]-> {...}\n      }\n    }\n  }": GetCompletionsQueryResult | ProgressQueryResult;
+    "*[\n      _type == \"lessonCompletion\" && student._ref == $studentId && course._ref == $courseId\n    ]{\"lessonId\": lesson->_id}": CompletedLessonIdsQueryResult;
     "*[_type == \"lesson\" && _id == $id][0] {\n    ...,\n    \"module\": module->{\n      ...,\n      \"course\": course->{...}\n    }\n  }": GetLessonByIdQueryResult;
-    "*[_type == \"lessonCompletion\" && student._ref == $studentId && lesson._ref == $lessonId][0] {\n    ...\n  }": CompletionStatusQueryResult;
     "*[_type == \"student\" && clerkId == $clerkId][0] {\n    \"enrolledCourses\": *[_type == \"enrollment\" && student._ref == ^._id] {\n      ...,\n      \"course\": course-> {\n        ...,\n        \"slug\": slug.current,\n        \"category\": category->{...},\n        \"instructor\": instructor->{...}\n      }\n    }\n  }": GetEnrolledCoursesQueryResult;
     "\n    *[_type == \"student\" && clerkId == $clerkId][0]\n    ": GetStudentByClerkIdQueryResult;
     "*[_type == \"student\" && clerkId == $clerkId][0]._id": StudentQueryResult;

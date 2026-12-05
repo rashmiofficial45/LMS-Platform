@@ -1,118 +1,61 @@
 "use client";
 
-import { CheckCircle, Loader2, XCircle } from "lucide-react";
-import { Button } from "./ui/button";
-import { useState, useEffect, useTransition } from "react";
+import { Circle, CircleCheck, Loader2 } from "lucide-react";
 import { useRouter } from "next/navigation";
-
+import { useState } from "react";
 import { cn } from "@/lib/utils";
-import { completeLessonAction } from "@/app/action/CompleteLessonAction";
-import { uncompleteLessonAction } from "@/app/action/uncompleteLessonAction";
-import { getLessonCompletionStatusAction } from "@/app/action/getLessonCompletionStatusAction";
+import { setLessonCompletion } from "@/app/action/CompleteLessonAction";
+import styles from "./dashboard/lesson-reader.module.css";
 
 interface LessonCompleteButtonProps {
+    courseId: string;
     lessonId: string;
-    clerkId: string;
+    completed: boolean;
 }
 
-export function LessonCompleteButton({
-    lessonId,
-    clerkId,
-}: LessonCompleteButtonProps) {
-    const [isPending, setIsPending] = useState(false);
-    const [isCompleted, setIsCompleted] = useState<boolean | null>(null);
-    const [isPendingTransition, startTransition] = useTransition();
+export function LessonCompleteButton({ courseId, lessonId, completed }: LessonCompleteButtonProps) {
     const router = useRouter();
+    const [pending, setPending] = useState(false);
+    const [saved, setSaved] = useState<boolean>();
+    const [error, setError] = useState(false);
+    const isCompleted = saved ?? completed;
+    const Icon = pending ? Loader2 : isCompleted ? CircleCheck : Circle;
 
-    useEffect(() => {
-        startTransition(async () => {
-            try {
-                const status = await getLessonCompletionStatusAction(lessonId, clerkId);
-                setIsCompleted(status);
-            } catch (error) {
-                console.error("Error checking lesson completion status:", error);
-                setIsCompleted(false);
-            }
-        });
-    }, [lessonId, clerkId]);
-
-    const handleToggle = async () => {
+    async function toggleCompletion() {
+        setPending(true);
+        setError(false);
         try {
-            setIsPending(true);
-            if (isCompleted) {
-                await uncompleteLessonAction(lessonId, clerkId);
+            const result = await setLessonCompletion(courseId, lessonId, !isCompleted);
+            if (result.success) {
+                setSaved(result.completed);
+                router.refresh();
             } else {
-                await completeLessonAction(lessonId, clerkId);
+                setError(true);
             }
-
-            startTransition(async () => {
-                const newStatus = await getLessonCompletionStatusAction(
-                    lessonId,
-                    clerkId
-                );
-                setIsCompleted(newStatus);
-            });
-
-            router.refresh();
-        } catch (error) {
-            console.error("Error toggling lesson completion:", error);
+        } catch {
+            setError(true);
         } finally {
-            setIsPending(false);
+            setPending(false);
         }
-    };
-
-    const isLoading = isCompleted === null || isPendingTransition;
+    }
 
     return (
-        <div className="fixed bottom-0 left-0 right-0 p-4 bg-background/80 backdrop-blur-sm border-t z-50">
-            <div className="max-w-4xl mx-auto flex items-center justify-between gap-4">
-                <div className="flex-1">
-                    <p className="text-sm font-medium">
-                        {isCompleted
-                            ? "Lesson completed!"
-                            : "Ready to complete this lesson?"}
-                    </p>
-                    <p className="text-sm text-muted-foreground">
-                        {isCompleted
-                            ? "You can mark it as incomplete if you need to revisit it."
-                            : "Mark it as complete when you're done."}
-                    </p>
-                </div>
-                <Button
-                    onClick={handleToggle}
-                    disabled={isPending || isLoading}
-                    size="lg"
-                    variant="default"
-                    className={cn(
-                        "min-w-[200px] transition-all duration-200 ease-in-out",
-                        isCompleted
-                            ? "bg-red-600 hover:bg-red-700 text-white"
-                            : "bg-green-600 hover:bg-green-700 text-white"
-                    )}
+        <footer className={styles.completion} data-completed={isCompleted}>
+            <div className={styles.completionInner}>
+                <p className="text-sm" role="status">
+                    {error ? "Progress couldn’t be saved. Please try again." : isCompleted ? "Lesson completed" : "Lesson incomplete"}
+                </p>
+                <button
+                    type="button"
+                    className={styles.completeAction}
+                    onClick={toggleCompletion}
+                    disabled={pending}
+                    aria-busy={pending}
                 >
-                    {isLoading ? (
-                        <>
-                            <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                            Updating...
-                        </>
-                    ) : isPending ? (
-                        <>
-                            <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                            {isCompleted ? "Uncompleting..." : "Completing..."}
-                        </>
-                    ) : isCompleted ? (
-                        <>
-                            <XCircle className="h-4 w-4 mr-2" />
-                            Mark as Not Complete
-                        </>
-                    ) : (
-                        <>
-                            <CheckCircle className="h-4 w-4 mr-2" />
-                            Mark as Complete
-                        </>
-                    )}
-                </Button>
+                    <Icon aria-hidden="true" className={cn("size-4 shrink-0", pending && "motion-safe:animate-spin")} />
+                    {pending ? "Saving progress…" : isCompleted ? "Mark as incomplete" : "Mark as complete"}
+                </button>
             </div>
-        </div>
+        </footer>
     );
 }

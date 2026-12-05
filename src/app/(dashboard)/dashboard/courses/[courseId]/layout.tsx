@@ -1,8 +1,9 @@
 import { redirect } from "next/navigation";
-import { currentUser } from "@clerk/nextjs/server";
+import { auth } from "@clerk/nextjs/server";
 import getCourseById from "@/sanity/lib/courses/getCourseById";
-import { Sidebar } from "@/components/dashboard/Sidebar";
-import { getCourseProgress } from "@/sanity/lib/lesson/getCourseProgress";
+import { Classroom } from "@/components/dashboard/Classroom";
+import { getCompletedLessonIds } from "@/sanity/lib/lesson/getCourseCompletion";
+import { getCourseLearningProgress } from "@/lib/courseProgress";
 import { checkCourseAccess } from "@/lib/auth";
 
 interface CourseLayoutProps {
@@ -16,31 +17,41 @@ export default async function CourseLayout({
     children,
     params,
 }: CourseLayoutProps) {
-    const user = await currentUser();
+    const { userId } = await auth();
     const { courseId } = await params;
 
-    if (!user?.id) {
+    if (!userId) {
         return redirect("/");
     }
 
-    const authResult = await checkCourseAccess(user?.id || null, courseId);
-    if (!authResult.isAuthorized || !user?.id) {
-        return redirect(authResult.redirect!);
+    const authResult = await checkCourseAccess(userId, courseId);
+    if (!authResult.isAuthorized) {
+        return redirect(authResult.redirect);
     }
 
-    const [course, progress] = await Promise.all([
+    const [course, completedLessonIds] = await Promise.all([
         getCourseById(courseId),
-        getCourseProgress(user.id, courseId),
+        getCompletedLessonIds(authResult.studentId, courseId),
     ]);
 
     if (!course) {
         return redirect("/my-courses");
     }
 
+    const outline = {
+        _id: course._id,
+        title: course.title,
+        modules: course.modules?.filter((module) => module != null).map(({ _id, title, lessons }) => ({
+            _id,
+            title,
+            lessons: lessons?.filter((lesson) => lesson != null).map(({ _id, title }) => ({ _id, title })) ?? null,
+        })) ?? null,
+    };
+    const { courseProgress } = getCourseLearningProgress(outline.modules, completedLessonIds);
+
     return (
-        <div className="h-full">
-            <Sidebar course={course} completedLessons={progress.completedLessons} />
-            <main className="h-full lg:pt-[64px] pl-20 lg:pl-96">{children}</main>
-        </div>
+        <Classroom course={outline} completedLessonIds={completedLessonIds} progress={courseProgress}>
+            {children}
+        </Classroom>
     );
 }

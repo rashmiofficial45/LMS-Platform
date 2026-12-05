@@ -1,8 +1,7 @@
 import { defineQuery } from "groq";
-import { sanityFetch } from "../live";
+import { publishedClient } from "../adminClient";
 import { getStudentByClerkId } from "../student/getStudentByClerkId";
-import { calculateCourseProgress } from "@/lib/courseProgress";
-import { Module } from "../../../../sanity.types";
+import { getCourseLearningProgress } from "@/lib/courseProgress";
 
 export async function getCourseProgress(clerkId: string, courseId: string) {
   // First get the student's Sanity ID
@@ -27,21 +26,20 @@ export async function getCourseProgress(clerkId: string, courseId: string) {
     }
   }`);
 
-  const result = await sanityFetch({
-    query: progressQuery,
-    params: { studentId: student._id, courseId },
-  });
+  const { completedLessons = [], course } = await publishedClient.fetch(
+    progressQuery,
+    { studentId: student._id, courseId },
+    { cache: "no-store" }
+  );
 
-  const { completedLessons = [], course } = result.data;
-
-  // Calculate overall course progress
-  const courseProgress = calculateCourseProgress(
-    (course?.modules as unknown as Module[]) || null,
-    completedLessons
+  const { courseProgress, nextLessonId } = getCourseLearningProgress(
+    course?.modules,
+    completedLessons.map(({ lesson }) => lesson?._id)
   );
 
   return {
     completedLessons,
     courseProgress,
+    nextLessonId,
   };
 }

@@ -1,22 +1,17 @@
 import { defineQuery } from "groq";
+import { cache } from "react";
+import type { CourseSearchEntry } from "@/lib/course-search";
 import { sanityFetch } from "../live";
 
-export async function searchCourses(term: string) {
-  const searchQuery = defineQuery(`*[_type == "course" && (
-    title match $term + "*" ||
-    description match $term + "*" ||
-    category->name match $term + "*"
-  )] {
-    ...,
-    "slug": slug.current,
-    "category": category->{...},
-    "instructor": instructor->{...}
-  }`);
+const searchIndexQuery = defineQuery(`*[_type == "course" && defined(slug.current) && defined(title)] {
+  _id,
+  title,
+  "slug": slug.current,
+  "category": category->name,
+  description
+}`);
 
-  const result = await sanityFetch({
-    query: searchQuery,
-    params: { term },
-  });
-
-  return result.data || [];
-}
+export const getCourseSearchIndex = cache(async (): Promise<CourseSearchEntry[]> => {
+  const { data } = await sanityFetch({ query: searchIndexQuery, perspective: "published" });
+  return data;
+});

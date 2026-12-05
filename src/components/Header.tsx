@@ -1,64 +1,69 @@
-"use client"
-
-import React from "react";
-import { Button } from "./ui/button";
-import { ModeToggle } from "./DarkModeToggle";
+import { UserButton } from "@clerk/nextjs";
+import { ArrowUpRight, LibraryBig } from "lucide-react";
 import Link from "next/link";
-import { BookHeart, FolderHeart, LogIn } from "lucide-react";
-import { SignedIn, SignedOut, SignInButton, UserButton } from "@clerk/nextjs";
-import SearchInput from "./SearchInput";
+import { getCourseSearchIndex } from "@/sanity/lib/courses/searchCourses";
+import { ModeToggle } from "./DarkModeToggle";
+import CourseSearch, { MobileHeaderMenu } from "./SearchInput";
+import { WeHubBrand } from "./WeHubBrand";
+import styles from "./header.module.css";
 
-const Header = () => {
+const navigation = [
+  { href: "/#courses", label: "Courses" },
+  { href: "/#course-preview", label: "Course preview" },
+  { href: "/#for-educators", label: "For educators" },
+];
+
+function SiteLinks() {
+  return navigation.map(({ href, label }) => (
+    <a key={href} href={href}>
+      {label}
+    </a>
+  ));
+}
+
+export default function Header({ signedIn }: { signedIn: boolean }) {
+  const catalog = getCourseSearchIndex().catch((error: unknown) => {
+    console.error("Unable to load course search index", error);
+    return null;
+  });
+
   return (
-    <header className="sticky top-0 z-50 md:px-4 py-2 bg-background shadow-sm border-b border-gray-200 dark:border-gray-800 rounded-b-lg">
-      <div className="flex items-center justify-between container mx-auto">
-        {/* left side */}
-        <div className="flex items-center justify-between px-3 gap-4">
-          <Link href={"/"} prefetch={false}>
-            <div className="flex items-center gap-1">
-              <BookHeart className="h-5 w-5" />
-              <span className="font-semibold text-lg">LMS</span>
-            </div>
-          </Link>
-          <div><SearchInput /></div>
-        </div>
-        {/* right side */}
-        <div className="flex items-center md:space-x-4">
-          <div className="">
-            {" "}
-            <SignedIn>
-              <Button
-                size={"sm"}
-                variant="ghost"
-                className="cursor-pointer md:border-1"
-              >
-                <FolderHeart className="h-5 w-5" />
-                <Link href={"/my-courses"}>
-                  <span className="hidden md:block">My Courses</span>
-                </Link>
-              </Button>
-            </SignedIn>
-            <SignedOut>
-              <SignInButton>
-                <Button
-                  variant="ghost"
-                  size={"sm"}
-                  className="cursor-pointer md:border-1"
-                >
-                  <LogIn />
-                  <span className="hidden md:block">Sign In</span>
-                </Button>
-              </SignInButton>{" "}
-            </SignedOut>
+    <header className={styles.header}>
+      <a className={styles.skipLink} href="#main-content">
+        Skip to content
+      </a>
+      <div className={styles.inner}>
+        <WeHubBrand />
+
+        <nav aria-label="Main navigation" className={styles.desktopNavigation}>
+          <SiteLinks />
+        </nav>
+        <div className={styles.actions}>
+          <CourseSearch catalog={catalog} />
+          <div className={styles.theme}>
+            <ModeToggle />
           </div>
-          <ModeToggle />
-          <SignedIn>
-            <UserButton />
-          </SignedIn>
+          {signedIn ? (
+            <>
+              <Link href="/my-courses" prefetch={false} className={styles.myCourses} aria-label="My Courses" title="My Courses">
+                <LibraryBig size={18} aria-hidden="true" />
+                <span>My Courses</span>
+              </Link>
+              <UserButton />
+            </>
+          ) : (
+            <a href="/account/login" className={styles.signIn}>
+              Sign in <ArrowUpRight size={15} aria-hidden="true" />
+            </a>
+          )}
+          <MobileHeaderMenu panelId="site-mobile-navigation">
+            <nav aria-label="Main navigation" className={styles.mobileNavigation}>
+              {signedIn && <Link href="/my-courses" prefetch={false}>My Courses</Link>}
+              <SiteLinks />
+            </nav>
+          </MobileHeaderMenu>
         </div>
       </div>
     </header>
   );
-};
-
-export default Header;
+}
